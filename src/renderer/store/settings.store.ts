@@ -23,6 +23,7 @@ import {
 } from '/@/renderer/components/item-list/item-table-list/default-columns';
 import { audiomotionanalyzerPresets } from '/@/renderer/features/visualizer/components/audiomotionanalyzer/presets';
 import { AppRoute } from '/@/renderer/router/routes';
+import { DEFAULT_CUSTOM_CSS } from '/@/renderer/store/default-custom-css';
 import { getEnvSettingsOverrides } from '/@/renderer/store/env-settings-overrides';
 import { mergeOverridingColumns } from '/@/renderer/store/utils';
 import { FontValueSchema } from '/@/renderer/types/fonts';
@@ -1312,8 +1313,8 @@ const initialState: SettingsState = {
         timing: 1,
     },
     css: {
-        content: '',
-        enabled: false,
+        content: DEFAULT_CUSTOM_CSS,
+        enabled: true,
     },
     discord: {
         clientId: '1165957668758900787',
