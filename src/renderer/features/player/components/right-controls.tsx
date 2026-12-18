@@ -42,7 +42,10 @@ import {
     useVolumeWheelStep,
     useVolumeWidth,
 } from '/@/renderer/store';
-import { useFullScreenPlayerStoreActions } from '/@/renderer/store/full-screen-player.store';
+import {
+    toggleFullScreenPanel,
+    useFullScreenPlayerStoreActions,
+} from '/@/renderer/store/full-screen-player.store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
@@ -386,7 +389,7 @@ const QueueButton = () => {
 
 const LyricsButton = () => {
     const setFullScreenPlayerStore = useSetFullScreenPlayerStore();
-    const activeTab = useFullScreenPlayerStore((state) => state.activeTab);
+    const openPanels = useFullScreenPlayerStore((state) => state.openPanels);
     const { setStore } = useFullScreenPlayerStoreActions();
     const { expanded: isFullScreenPlayerExpanded } = useFullScreenPlayerStore();
 
@@ -394,16 +397,21 @@ const LyricsButton = () => {
         <ActionIcon
             icon="microphone"
             iconProps={{
-                color: activeTab === 'lyrics' && isFullScreenPlayerExpanded ? 'primary' : undefined,
+                color:
+                    openPanels.includes('lyrics') && isFullScreenPlayerExpanded
+                        ? 'primary'
+                        : undefined,
                 size: 'lg',
             }}
             onClick={(e) => {
                 e.stopPropagation();
                 if (!isFullScreenPlayerExpanded) {
-                    setStore({ activeTab: 'lyrics' });
+                    if (!openPanels.includes('lyrics')) {
+                        setStore({ openPanels: toggleFullScreenPanel(openPanels, 'lyrics') });
+                    }
                     setFullScreenPlayerStore({ expanded: true });
                 } else {
-                    setStore({ activeTab: activeTab === 'lyrics' ? '' : 'lyrics' });
+                    setStore({ openPanels: toggleFullScreenPanel(openPanels, 'lyrics') });
                 }
             }}
             role="button"

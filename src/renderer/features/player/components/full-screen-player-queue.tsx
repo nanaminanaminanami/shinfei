@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion, Variants } from 'motion/react';
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './full-screen-player-queue.module.css';
@@ -10,6 +10,9 @@ import { PlayQueue } from '/@/renderer/features/now-playing/components/play-queu
 import { FullScreenSimilarSongs } from '/@/renderer/features/player/components/full-screen-similar-songs';
 import { useListSettings, usePlaybackSettings, useSettingsStore } from '/@/renderer/store';
 import {
+    FULL_SCREEN_PANEL_ORDER,
+    FullScreenPlayerPanel,
+    toggleFullScreenPanel,
     useFullScreenPlayerStore,
     useFullScreenPlayerStoreActions,
 } from '/@/renderer/store/full-screen-player.store';
@@ -29,12 +32,6 @@ const ButterchurnVisualizer = lazy(() =>
         default: module.Visualizer,
     })),
 );
-
-const isDesktopPanelOpen = (activeTab: string, webAudio: boolean) =>
-    activeTab === 'queue' ||
-    activeTab === 'related' ||
-    activeTab === 'lyrics' ||
-    (activeTab === 'visualizer' && webAudio);
 
 const moduleContentVariants: Variants = {
     animate: {
@@ -68,48 +65,42 @@ interface ControlItem {
 
 const Controls = () => {
     const { t } = useTranslation();
-    const { activeTab } = useFullScreenPlayerStore();
+    const { openPanels } = useFullScreenPlayerStore();
     const { setStore } = useFullScreenPlayerStoreActions();
     const { webAudio } = usePlaybackSettings();
 
-    const toggleTab = (tab: string) => {
-        setStore({ activeTab: activeTab === tab ? '' : tab });
-    };
+    const toggle = (panel: FullScreenPlayerPanel) =>
+        setStore({ openPanels: toggleFullScreenPanel(openPanels, panel) });
 
-    const headerItems = useMemo(() => {
-        const items: ControlItem[] = [
-            {
-                active: activeTab === 'queue',
-                icon: 'queue',
-                label: t('page.fullscreenPlayer.upNext'),
-                onClick: () => toggleTab('queue'),
-            },
-            {
-                active: activeTab === 'related',
-                icon: 'related',
-                label: t('page.fullscreenPlayer.related'),
-                onClick: () => toggleTab('related'),
-            },
-            {
-                active: activeTab === 'lyrics',
-                icon: 'microphone',
-                label: t('page.fullscreenPlayer.lyrics'),
-                onClick: () => toggleTab('lyrics'),
-            },
-        ];
+    const headerItems: ControlItem[] = [
+        {
+            active: openPanels.includes('queue'),
+            icon: 'queue',
+            label: t('page.fullscreenPlayer.upNext'),
+            onClick: () => toggle('queue'),
+        },
+        {
+            active: openPanels.includes('related'),
+            icon: 'related',
+            label: t('page.fullscreenPlayer.related'),
+            onClick: () => toggle('related'),
+        },
+        {
+            active: openPanels.includes('lyrics'),
+            icon: 'microphone',
+            label: t('page.fullscreenPlayer.lyrics'),
+            onClick: () => toggle('lyrics'),
+        },
+    ];
 
-        if (webAudio) {
-            items.push({
-                active: activeTab === 'visualizer',
-                icon: 'audioLines',
-                label: t('page.fullscreenPlayer.visualizer'),
-                onClick: () => toggleTab('visualizer'),
-            });
-        }
-
-        return items;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeTab, setStore, t, webAudio]);
+    if (webAudio) {
+        headerItems.push({
+            active: openPanels.includes('visualizer'),
+            icon: 'audioLines',
+            label: t('page.fullscreenPlayer.visualizer'),
+            onClick: () => toggle('visualizer'),
+        });
+    }
 
     return (
         <Group
@@ -139,79 +130,73 @@ const Controls = () => {
 export const FullScreenPlayerControls = Controls;
 
 export const FullScreenPlayerQueue = () => {
-    const { activeTab } = useFullScreenPlayerStore();
+    const { openPanels } = useFullScreenPlayerStore();
     const { webAudio } = usePlaybackSettings();
     const visualizerType = useSettingsStore((store) => store.visualizer.type);
     const { table } = useListSettings(ItemListKey.FULL_SCREEN) || {};
-    const queueContainerClassName = clsx(styles.queueContainer, {
+    const queueContainerClassName = clsx(styles.queueContainer, styles.panel, {
         [styles.queueContainerFadeTopBottom]: !table?.enableHeader,
     });
-    const isPanelOpen = isDesktopPanelOpen(activeTab, webAudio);
-    const isCollapsed = !isPanelOpen;
+    const moduleClassName = clsx(styles.moduleContent, styles.panel);
+
+    const visiblePanels = FULL_SCREEN_PANEL_ORDER.filter(
+        (panel) => openPanels.includes(panel) && (panel !== 'visualizer' || webAudio),
+    );
+
+    const renderPanel = (panel: FullScreenPlayerPanel) => {
+        switch (panel) {
+            case 'lyrics':
+                return <Lyrics fadeOutNoLyricsMessage={false} />;
+            case 'queue':
+                return (
+                    <PlayQueue
+                        enableScrollShadow={false}
+                        listKey={ItemListKey.FULL_SCREEN}
+                        searchTerm={undefined}
+                    />
+                );
+            case 'related':
+                return <FullScreenSimilarSongs />;
+            case 'visualizer':
+                return (
+                    <Suspense fallback={<></>}>
+                        {visualizerType === 'butterchurn' ? (
+                            <ButterchurnVisualizer />
+                        ) : (
+                            <AudioMotionAnalyzerVisualizer />
+                        )}
+                    </Suspense>
+                );
+        }
+    };
 
     return (
         <div
             className={clsx(styles.gridContainer, 'full-screen-player-queue-container', {
-                [styles.gridContainerCollapsed]: isCollapsed,
+                [styles.gridContainerCollapsed]: visiblePanels.length === 0,
             })}
         >
-            <AnimatePresence initial={false} mode="wait">
-                {activeTab === 'queue' ? (
-                    <motion.div
-                        animate="animate"
-                        className={queueContainerClassName}
-                        exit="exit"
-                        initial="initial"
-                        key="queue"
-                        variants={moduleContentVariants}
-                    >
-                        <PlayQueue
-                            enableScrollShadow={false}
-                            listKey={ItemListKey.FULL_SCREEN}
-                            searchTerm={undefined}
-                        />
-                    </motion.div>
-                ) : activeTab === 'related' ? (
-                    <motion.div
-                        animate="animate"
-                        className={queueContainerClassName}
-                        exit="exit"
-                        initial="initial"
-                        key="related"
-                        variants={moduleContentVariants}
-                    >
-                        <FullScreenSimilarSongs />
-                    </motion.div>
-                ) : activeTab === 'lyrics' ? (
-                    <motion.div
-                        animate="animate"
-                        className={styles.moduleContent}
-                        exit="exit"
-                        initial="initial"
-                        key="lyrics"
-                        variants={moduleContentVariants}
-                    >
-                        <Lyrics fadeOutNoLyricsMessage={false} />
-                    </motion.div>
-                ) : activeTab === 'visualizer' && webAudio ? (
-                    <motion.div
-                        animate="animate"
-                        className={styles.moduleContent}
-                        exit="exit"
-                        initial="initial"
-                        key="visualizer"
-                        variants={moduleContentVariants}
-                    >
-                        <Suspense fallback={<></>}>
-                            {visualizerType === 'butterchurn' ? (
-                                <ButterchurnVisualizer />
-                            ) : (
-                                <AudioMotionAnalyzerVisualizer />
-                            )}
-                        </Suspense>
-                    </motion.div>
-                ) : null}
-            </AnimatePresence>
+            <div className={styles.panelStack}>
+                <AnimatePresence initial={false}>
+                    {visiblePanels.map((panel) => (
+                        <motion.div
+                            animate="animate"
+                            className={
+                                panel === 'queue' || panel === 'related'
+                                    ? queueContainerClassName
+                                    : moduleClassName
+                            }
+                            exit="exit"
+                            initial="initial"
+                            key={panel}
+                            layout
+                            variants={moduleContentVariants}
+                        >
+                            {renderPanel(panel)}
+                        </motion.div>
+                    ))}
+                </AnimatePresence>
+            </div>
         </div>
     );
 };

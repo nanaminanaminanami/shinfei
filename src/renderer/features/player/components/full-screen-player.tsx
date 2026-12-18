@@ -310,14 +310,10 @@ const PlayerContainer = memo(
 PlayerContainer.displayName = 'PlayerContainer';
 
 export const FullScreenPlayer = () => {
-    const { activeTab, dynamicBackground, dynamicImageBlur, dynamicIsImage, opacity } =
+    const { dynamicBackground, dynamicImageBlur, dynamicIsImage, opacity, openPanels } =
         useFullScreenPlayerStore();
     const { setStore } = useFullScreenPlayerStoreActions();
-    const hasActiveModule =
-        activeTab === 'queue' ||
-        activeTab === 'related' ||
-        activeTab === 'lyrics' ||
-        activeTab === 'visualizer';
+    const hasActiveModule = openPanels.length > 0;
 
     const isRadioActive = useIsRadioActive();
     const { isPlaying: isRadioPlaying } = useRadioPlayer();
