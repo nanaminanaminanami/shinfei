@@ -6,28 +6,29 @@
 }
 
 .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: var(--theme-spacing-md);
-    padding: var(--theme-spacing-xs) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .genre-container {
     position: relative;
-    min-height: 3rem;
+    min-height: 32px;
     overflow: hidden;
     background-color: var(--theme-colors-surface);
-    border-radius: var(--theme-radius-md);
+    border-radius: 999px;
 }
 
 .genre-container::before {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 0.5rem;
+    top: 50%;
+    left: 14px;
+    width: 8px;
+    height: 8px;
     content: '';
     background-color: var(--genre-color, transparent);
+    border-radius: 50%;
+    transform: translateY(-50%);
 }
 
 .genre-link {
@@ -37,9 +38,9 @@
     align-items: center;
     width: 100%;
     min-width: 0;
-    min-height: 3rem;
-    padding: 0 var(--theme-spacing-xl);
-    font-size: var(--theme-font-size-md);
+    min-height: 32px;
+    padding: 0 14px 0 30px;
+    font-size: 13px;
     font-weight: 600;
     color: inherit;
     text-align: left;
@@ -62,7 +63,7 @@
 
 .genre-name {
     flex: 1 1 auto;
-    margin-right: var(--theme-spacing-xl);
+    margin-right: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 500;
@@ -73,7 +74,7 @@
     position: absolute;
     top: 50%;
     right: var(--theme-spacing-md);
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     opacity: 0;

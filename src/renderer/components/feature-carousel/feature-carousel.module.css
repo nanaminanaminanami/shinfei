@@ -73,6 +73,7 @@
 
 .single-carousel-container .carousel-item {
     min-height: 240px;
+    border-radius: 14px;
 }
 
 .single-carousel-container .carousel-item .content {
@@ -188,6 +189,8 @@
 .single-carousel-container .album-image-container {
     width: 200px;
     max-width: 200px;
+    border-radius: 10px;
+    box-shadow: rgb(0 0 0 / 35%) 0 12px 28px;
 }
 
 .album-image-container::before {
