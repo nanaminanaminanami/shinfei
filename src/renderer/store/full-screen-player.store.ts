@@ -7,6 +7,27 @@ import { createWithEqualityFn } from 'zustand/traditional';
 
 export type FullScreenPlayerItemAlignment = 'center' | 'left' | 'right';
 
+export type FullScreenPlayerPanel = 'lyrics' | 'queue' | 'related' | 'visualizer';
+
+// Display order of the desktop full-screen side panels (top to bottom).
+export const FULL_SCREEN_PANEL_ORDER: FullScreenPlayerPanel[] = [
+    'queue',
+    'related',
+    'lyrics',
+    'visualizer',
+];
+
+const MAX_OPEN_PANELS = 2;
+
+// Toggle a panel; opening one past the limit closes the oldest open panel.
+export const toggleFullScreenPanel = (
+    open: FullScreenPlayerPanel[],
+    panel: FullScreenPlayerPanel,
+): FullScreenPlayerPanel[] =>
+    open.includes(panel)
+        ? open.filter((p) => p !== panel)
+        : [...open, panel].slice(-MAX_OPEN_PANELS);
+
 export interface FullScreenPlayerSlice extends FullScreenPlayerState {
     actions: {
         setStore: (data: Partial<FullScreenPlayerSlice>) => void;
@@ -23,6 +44,8 @@ interface FullScreenPlayerState {
     dynamicIsImage?: boolean;
     expanded: boolean;
     opacity: number;
+    // Desktop only; the mobile player keeps using activeTab.
+    openPanels: FullScreenPlayerPanel[];
     playerItemAlignment: FullScreenPlayerItemAlignment;
     titleDisplayType: FullScreenPlayerTitleDisplayType;
     titleLineCount: number;
@@ -47,6 +70,7 @@ export const useFullScreenPlayerStore = createWithEqualityFn<FullScreenPlayerSli
                 dynamicIsImage: false,
                 expanded: false,
                 opacity: 25,
+                openPanels: [],
                 playerItemAlignment: 'center',
                 titleDisplayType: 'scroll',
                 titleLineCount: 1,
