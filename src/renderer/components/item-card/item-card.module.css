@@ -233,3 +233,18 @@
     -webkit-box-orient: vertical;
     white-space: normal;
 }
+
+/* Compact cards inside grid carousels: no padding, rounder art, title + one line only. */
+@container style(--item-card-compact: 1) {
+    .container {
+        padding: 0;
+    }
+
+    .image-container {
+        border-radius: 10px;
+    }
+
+    .detail-container > .row:nth-child(n + 3) {
+        display: none;
+    }
+}
